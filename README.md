@@ -23,6 +23,7 @@
 | `dbx date add <date> <±days>` | 输出 `date` 偏移 `days` 天后的日期；`days` 为整数，可正可负 |
 | `dbx date from-ts <timestamp>` | 将时间戳（秒/毫秒/微秒）转换为可读日期时间；单位可自动推断或通过 `-u` 指定 |
 | `dbx date to-ts [datetime_str ...]` | 将日期时间字符串转换为时间戳；不传参数时默认输出当前时间 |
+| `dbx date cal [year] [month]` | 终端日历；只给年份显示全年，年月都给显示单月，支持 ISO 周数与今天高亮 |
 
 示例 —— 成功路径只输出一个整数，便于脚本捕获：
 
@@ -130,6 +131,58 @@ $ dbx date to-ts --tz UTC -f "%d/%m/%Y %H:%M:%S" 18/05/2024 14:59:54
 1716044394
 ```
 
+`dbx date cal` 在终端里画日历。给出年 + 月显示单月，只给年份显示全年，都不给则显示当前年份的全年：
+
+```bash
+# 单月视图 (默认周一为一周起始)
+$ dbx date cal 2026 8
+    August 2026
+Mo Tu We Th Fr Sa Su
+                1  2
+ 3  4  5  6  7  8  9
+10 11 12 13 14 15 16
+17 18 19 20 21 22 23
+24 25 26 27 28 29 30
+31
+
+# -s 显示 ISO 8601 周数
+$ dbx date cal -s 2026 8
+      August 2026
+Wk Mo Tu We Th Fr Sa Su
+31                 1  2
+32  3  4  5  6  7  8  9
+33 10 11 12 13 14 15 16
+34 17 18 19 20 21 22 23
+35 24 25 26 27 28 29 30
+36 31
+
+# -f sun 改成周日为一周起始
+$ dbx date cal -f sun 2026 8
+    August 2026
+Su Mo Tu We Th Fr Sa
+                   1
+ 2  3  4  5  6  7  8
+ 9 10 11 12 13 14 15
+16 17 18 19 20 21 22
+23 24 25 26 27 28 29
+30 31
+
+# 全年视图：每行月数按终端宽度自动计算，也可用 -m 指定
+$ dbx date cal -m 3 2026
+                              2026
+    January 2026         February 2026           March 2026
+Mo Tu We Th Fr Sa Su  Mo Tu We Th Fr Sa Su  Mo Tu We Th Fr Sa Su
+          1  2  3  4                     1                     1
+ 5  6  7  8  9 10 11   2  3  4  5  6  7  8   2  3  4  5  6  7  8
+12 13 14 15 16 17 18   9 10 11 12 13 14 15   9 10 11 12 13 14 15
+19 20 21 22 23 24 25  16 17 18 19 20 21 22  16 17 18 19 20 21 22
+26 27 28 29 30 31     23 24 25 26 27 28     23 24 25 26 27 28 29
+                                            30 31
+...
+```
+
+今天所在的日期默认以反显（reverse video）高亮，`--no-today` 关掉高亮、`--no-color` 关掉转义序列；输出重定向到管道/文件时（非 TTY）或设置了环境变量 `NO_COLOR` 时会自动降级为纯文本，因此可以安全地 `dbx date cal 2026 > cal.txt`。
+
 ## 环境要求
 
 - macOS / Linux
@@ -180,7 +233,8 @@ developer-toolbox/
 │               ├── diff.py        # action: 计算日期差
 │               ├── add.py         # action: 日期偏移
 │               ├── from_ts.py     # action: 时间戳 → 日期时间
-│               └── to_ts.py       # action: 日期时间 → 时间戳
+│               ├── to_ts.py       # action: 日期时间 → 时间戳
+│               └── cal.py         # action: 终端日历
 └── tests/                     # 测试目录，按 src/dbx/ 层级一对一镜像
     ├── test_cli.py
     └── commands/
@@ -188,7 +242,8 @@ developer-toolbox/
             ├── test_diff.py
             ├── test_add.py
             ├── test_from_ts.py
-            └── test_to_ts.py
+            ├── test_to_ts.py
+            └── test_cal.py
 ```
 
 ## 扩展指南
