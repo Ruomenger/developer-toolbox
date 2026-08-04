@@ -108,19 +108,19 @@ def run(args: argparse.Namespace) -> int:
             )
         return 1
 
-    if dt.tzinfo is not None:
-        pass
-    elif args.tz:
-        tz = _resolve_tz(args.tz)
-        if tz is None:
-            print(
-                f"[dbx] 错误：未知时区 '{args.tz}'",
-                file=sys.stderr,
-            )
-            return 1
-        dt = dt.replace(tzinfo=tz)
-    else:
-        dt = dt.astimezone()
+    # 已带时区信息的输入（如 ISO 8601 带偏移量）直接采用，忽略 --tz。
+    if dt.tzinfo is None:
+        if args.tz:
+            tz = _resolve_tz(args.tz)
+            if tz is None:
+                print(
+                    f"[dbx] 错误：未知时区 '{args.tz}'",
+                    file=sys.stderr,
+                )
+                return 1
+            dt = dt.replace(tzinfo=tz)
+        else:
+            dt = dt.astimezone()
 
     print(_apply_unit(dt.timestamp(), args.unit))
     return 0
